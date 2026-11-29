@@ -1,7 +1,7 @@
 name: Stamp upstream nightly
 
 # Each upstream T3 Code nightly becomes a BFD Agora nightly: upstream's own signed app with only the
-# name, icon and update feed changed, re-signed by Black Flag. Nothing here builds T3 from source.
+# name, icon and update feed changed, re-signed by BFD. Nothing here builds T3 from source.
 # The team runs official T3 Code Nightly, so this runs only when started by hand.
 on:
   workflow_dispatch:
@@ -164,7 +164,7 @@ jobs:
           NOTARIZED: ${{ steps.notary.outputs.notarized }}
         run: |
           set -euo pipefail
-          notes="Upstream T3 Code [v$VERSION](https://github.com/$UPSTREAM/releases/tag/v$VERSION), stamped as BFD Agora: name, icon and update feed only, re-signed by Black Flag.
+          notes="Upstream T3 Code [v$VERSION](https://github.com/$UPSTREAM/releases/tag/v$VERSION), stamped as BFD Agora: name, icon and update feed only, re-signed by BFD.
 
           Checks: every file matches upstream's app apart from the stamp (Mach-O compared without signatures), and the app's server reports the same version, orchestration protocol and database schema as upstream's CLI."
           if [ "$NOTARIZED" != "true" ]; then
