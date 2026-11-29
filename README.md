@@ -67,3 +67,7 @@ stay out of every group and count.
 A title that ends with a middle dot and a first name, as in `UPDATE: Invite sent · Eli`, shows
 that person as the one who asked.
 Portraits are embedded in the theme, so a new teammate needs a portrait added to it.
+
+## Company branding
+
+The company is BFD. The BFD wordmark is the only company mark. Never use the retired flag, ensign, full-name lockup or Black Flag as the current company name. Existing asset paths and selectors for historical titles remain compatible.

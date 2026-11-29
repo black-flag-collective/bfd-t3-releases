@@ -1,10 +1,10 @@
 #!/bin/bash
 # Stamp one upstream T3 Code macOS app as BFD Agora. Only the name, icon and update feed change;
-# every other byte stays upstream's, then the bundle is re-signed with Black Flag's Developer ID.
+# every other byte stays upstream's, then the bundle is re-signed with BFD's Developer ID.
 #
 # usage: stamp-mac.sh <upstream-app-zip> <out-dir> <arch>
 # env:   SIGN_IDENTITY  Developer ID Application identity in the unlocked build keychain
-#        TEAM_ID        Black Flag's Apple team ID
+#        TEAM_ID        BFD's Apple team ID
 #        ICNS           BFD Agora .icns
 set -euo pipefail
 
