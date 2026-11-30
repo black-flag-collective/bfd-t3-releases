@@ -1,5 +1,8 @@
+import contextlib
 import importlib.util
+import io
 from pathlib import Path
+import plistlib
 import struct
 import tempfile
 import unittest
@@ -139,6 +142,99 @@ class SignatureComparisonTests(unittest.TestCase):
                 changed = bytearray(data)
                 changed[201] = 1
                 self.assertNotEqual(compare.unsigned_slice(bytes(data)), compare.unsigned_slice(bytes(changed)))
+
+
+    def test_segment_dyld_info_and_hints_each_extend_referenced_content(self):
+        # 64-bit header, then __TEXT, LC_DYLD_INFO_ONLY, LC_TWOLEVEL_HINTS and the signature.
+        for dyld_start, hints_start, expected in ((100, 100, 200), (200, 100, 208), (200, 208, 216)):
+            with self.subTest(expected=expected):
+                data = bytearray(240)
+                data[:4] = b'\xcf\xfa\xed\xfe'
+                struct.pack_into('<II', data, 16, 4, 152)
+                struct.pack_into('<II16sQQQQIIII', data, 32, 0x19, 72, b'__TEXT', 0, 0, 0, 200, 0, 0, 0, 0)
+                struct.pack_into('<II10I', data, 104, 0x80000022, 48, dyld_start, 8, *([0] * 8))
+                struct.pack_into('<IIII', data, 152, 0x16, 16, hints_start, 2)
+                struct.pack_into('<IIII', data, 168, 0x1d, 16, 224, 16)
+                normalized = compare.unsigned_slice(bytes(data))
+                self.assertEqual(len(normalized), expected)
+                resigned = bytearray(data)
+                resigned[224:] = b'x' * 16
+                self.assertEqual(normalized, compare.unsigned_slice(bytes(resigned)))
+
+    def test_unusable_thin_headers_compare_as_raw_bytes(self):
+        too_many_commands = bytearray(binary())
+        struct.pack_into('<I', too_many_commands, 16, 100)
+        short_command_table = bytearray(binary())
+        struct.pack_into('<I', short_command_table, 20, 48)
+        small_segment = bytearray(64)
+        small_segment[:4] = b'\xcf\xfa\xed\xfe'
+        struct.pack_into('<IIII', small_segment, 16, 1, 16, 0, 0)
+        struct.pack_into('<II', small_segment, 32, 0x19, 16)
+        short_signature = bytearray(64)
+        short_signature[:4] = b'\xcf\xfa\xed\xfe'
+        struct.pack_into('<IIII', short_signature, 16, 1, 8, 0, 0)
+        struct.pack_into('<II', short_signature, 32, 0x1d, 8)
+        unsigned = bytearray(64)
+        unsigned[:4] = b'\xcf\xfa\xed\xfe'
+        struct.pack_into('<IIII', unsigned, 16, 1, 16, 0, 0)
+        struct.pack_into('<IIII', unsigned, 32, 0x3, 16, 0, 0)
+        cases = (b'not a Mach-O', too_many_commands, short_command_table, small_segment, short_signature, unsigned)
+        for data in cases:
+            with self.subTest(data=bytes(data[:24])):
+                self.assertEqual(compare.unsigned_slice(bytes(data)), bytes(data))
+
+
+class BundleComparisonTests(unittest.TestCase):
+    def bundles(self, root, stamped_plist, feed, extra=None):
+        upstream, stamped = Path(root) / 'upstream.app', Path(root) / 'stamped.app'
+        plist = {'CFBundleIconFile': 'icon', 'CFBundleDisplayName': 'T3 Code', 'CFBundleName': 'T3 Code'}
+        upstream_files = {
+            'Contents/Info.plist': plistlib.dumps(plist),
+            'Contents/Resources/icon.icns': b'upstream icon',
+            'Contents/Resources/app-update.yml': b'owner: pingdotgg\nrepo: t3code\nprovider: github\n',
+            'Contents/embedded.provisionprofile': b'profile',
+            'Contents/_CodeSignature/CodeResources': b'upstream seal',
+            'Contents/Resources/app.asar': b'same',
+            'Contents/MacOS/T3 Code': binary(),
+        }
+        stamped_files = dict(upstream_files)
+        del stamped_files['Contents/embedded.provisionprofile']
+        stamped_files.update({
+            'Contents/Info.plist': plistlib.dumps({**plist, **stamped_plist}),
+            'Contents/Resources/icon.icns': b'stamped icon',
+            'Contents/Resources/app-update.yml': feed,
+            'Contents/_CodeSignature/CodeResources': b'stamped seal',
+            'Contents/MacOS/T3 Code': binary(144, signature=b'resigned'),
+            **(extra or {}),
+        })
+        for base, contents in ((upstream, upstream_files), (stamped, stamped_files)):
+            for relative, data in contents.items():
+                (base / relative).parent.mkdir(parents=True, exist_ok=True)
+                (base / relative).write_bytes(data)
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            status = compare.main(upstream, stamped)
+        return status, output.getvalue().splitlines()
+
+    def test_only_the_stamp_may_differ(self):
+        with tempfile.TemporaryDirectory() as root:
+            status, lines = self.bundles(root, {'CFBundleDisplayName': 'BFD Agora'},
+                                         b'owner: black-flag-collective\nrepo: bfd-t3-releases\nprovider: github\n')
+        self.assertEqual(status, 0)
+        self.assertEqual(lines, ['compared 6 upstream files with 5 stamped files'])
+
+    def test_every_other_difference_is_reported(self):
+        with tempfile.TemporaryDirectory() as root:
+            status, lines = self.bundles(
+                root, {'CFBundleName': 'BFD Agora'}, b'owner: pingdotgg\nrepo: t3code\nprovider: s3\n',
+                {'Contents/Resources/app.asar': b'changed', 'Contents/Resources/extra': b'new'})
+        self.assertEqual(status, 1)
+        self.assertEqual(lines[1:], [
+            "Info.plist keys changed: ['CFBundleName']",
+            'app-update.yml changed beyond owner and repo',
+            'content differs: Contents/Resources/app.asar',
+            'only in stamped: Contents/Resources/extra',
+        ])
 
 
 if __name__ == '__main__':
