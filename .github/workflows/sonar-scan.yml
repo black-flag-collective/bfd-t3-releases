@@ -92,6 +92,51 @@ jobs:
       with:
         name: python-coverage
         path: coverage
+    # A pull request analysis needs Sonar to know its base branch. The first pull request on a
+    # new project (or one whose base was never scanned) analyses the base commit once as that
+    # branch, without coverage, before the pull request analysis. The next push to that branch
+    # replaces it with a full analysis.
+    - name: Check whether Sonar knows the base branch
+      id: base
+      if: ${{ github.event_name == 'pull_request' }}
+      env:
+        SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        PR_BASE: ${{ github.base_ref }}
+      run: |
+        set -euo pipefail
+        body="$RUNNER_TEMP/branches.json"
+        code=$(curl -sS --connect-timeout 5 --max-time 15 -o "$body" -w '%{http_code}' -u "${SONAR_TOKEN}:" \
+          "https://sonarqube.blackflag.design/api/project_branches/list?project=bfd-t3-releases")
+        case "$code" in
+          200) known=$(jq --arg b "$PR_BASE" 'any(.branches[]; .name == $b)' "$body") ;;
+          404) known=false ;;
+          *) echo "::error::Sonar branch lookup returned HTTP $code"; exit 1 ;;
+        esac
+        echo "Sonar knows $PR_BASE: $known"
+        echo "known=$known" >> "$GITHUB_OUTPUT"
+    - name: Check out the base commit
+      if: ${{ steps.base.outputs.known == 'false' }}
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        fetch-depth: 0
+        ref: ${{ github.event.pull_request.base.sha }}
+        path: .sonar-base
+        persist-credentials: false
+    - name: Use this pull request's Sonar settings for the base analysis
+      if: ${{ steps.base.outputs.known == 'false' }}
+      run: cp sonar-project.properties .sonar-base/sonar-project.properties
+    # Waiting orders the base analysis before the pull request analysis. The pull request's own
+    # gate decides this job, so the base commit's gate result does not.
+    - name: Analyse the base branch once
+      if: ${{ steps.base.outputs.known == 'false' }}
+      continue-on-error: true
+      uses: SonarSource/sonarqube-scan-action@7006c4492b2e0ee0f816d36501671557c97f5995
+      env:
+        SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        SONAR_HOST_URL: https://sonarqube.blackflag.design
+      with:
+        projectBaseDir: .sonar-base
+        args: -Dsonar.qualitygate.wait=true -Dsonar.branch.name=${{ github.base_ref }} -Dsonar.scm.revision=${{ github.event.pull_request.base.sha }}
     - name: Choose the pull request or branch analysis
       env:
         EVENT_NAME: ${{ github.event_name }}
