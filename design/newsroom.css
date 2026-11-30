@@ -5,12 +5,11 @@
     & > div { flex: 1; min-width: 0 }
     & > div > span { white-space: normal !important; line-height: 1.4; overflow: visible !important }
     & > p, & p, & > span:first-child, & > [role="switch"] { display: none !important }
-    & > button[aria-label^="Edit "] { opacity: 0; flex: 0 0 24px; overflow: hidden }
+    & > button[aria-label^="Edit "] { opacity: 0; flex: 0 0 24px; overflow: hidden; position: relative; z-index: 1 }
     &:is(:hover,:focus-within) > button[aria-label^="Edit "] { opacity: 1 }
     & > div > span::before { content:"Estimated "; font-weight:400 }
     & > button[aria-label^="Run "] { width:auto; gap:3px; padding-inline:4px }
     & > button[aria-label^="Run "]::after { content:"Run"; font-size:10px }
-    & > button[aria-label^="Edit "] { position: relative; z-index: 1 }
   }
   /* Every native schedule, including webhooks, has an Edit control. */
   &:not(:has(li > button[aria-label^="Edit "]:not([aria-label*="% · "]))) {
@@ -58,7 +57,7 @@
     /* The released base resets bfdneeds on body. Earlier sidebar rows increment that counter. */
     content:var(--news-headline,"Threads needing a decision · " counter(bfdneeds));
     left:calc(var(--news-start) + var(--news-plate-width)); right:var(--news-tail);
-    padding-inline:15px; white-space:nowrap; overflow:hidden; font-size:15px; font-weight:550;
+    padding-inline:15px; overflow:hidden; font-size:15px; font-weight:550;
     display:flex; align-items:center; white-space:normal; line-height:1.25;
   }
   [data-slot="sidebar-wrapper"]:has([data-chat-header]:hover,[data-sidebar-row]:focus-visible),

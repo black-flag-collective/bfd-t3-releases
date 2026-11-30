@@ -95,7 +95,10 @@ async function main() {
       ? verdict.message
       : `::error title=Apple notarization is blocked::${verdict.message}`,
   );
-  process.exit(verdict.ok ? 0 : verdict.agreement ? 2 : 1);
+  let exitCode = 1;
+  if (verdict.ok) exitCode = 0;
+  else if (verdict.agreement) exitCode = 2;
+  process.exit(exitCode);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) await main();

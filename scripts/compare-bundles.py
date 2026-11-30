@@ -58,67 +58,110 @@ def _unsigned_slice(data):
     layout = THIN.get(data[:4])
     if layout is None:
         return data
-    header, segment, vmsize, filesize, field = layout
+    _, _, vmsize, filesize, field = layout
     order = '<' if data[:1] in (b'\xcf', b'\xce') else '>'
     width = struct.calcsize(field)
-    out = bytearray(data)
-    ncmds = struct.unpack_from(order + 'I', data, 16)[0]
-    offset, signature, linkedit = header, None, None
-    content_end = header + struct.unpack_from(order + 'I', data, 20)[0]
-    commands_end = content_end
-    if len(data) < header or commands_end > len(data) or ncmds > (commands_end - header) // 8:
+    scanned = _scan_commands(data, order, layout)
+    if scanned is None:
         return data
-    for _ in range(ncmds):
-        cmd, size = struct.unpack_from(order + 'II', data, offset)
-        if size < 8 or offset + size > commands_end:
-            return data
-        if cmd == LC_CODE_SIGNATURE and size < 16:
-            return data
-        if cmd == segment and size < (72 if header == 32 else 56):
-            return data
-        command = data[offset:offset + size]
-        if cmd == LC_CODE_SIGNATURE:
-            signature = offset
-        elif cmd == segment and data[offset + 8:offset + 24].rstrip(b'\0') == b'__LINKEDIT':
-            linkedit = offset
-        if cmd == segment and data[offset + 8:offset + 24].rstrip(b'\0') != b'__LINKEDIT':
-            fileoff = struct.unpack_from(order + field, command, (40 if header == 32 else 32))[0]
-            length = struct.unpack_from(order + field, command, filesize)[0]
-            content_end = max(content_end, fileoff + length)
-        elif cmd == 0x2:  # LC_SYMTAB: symbols and string table.
-            symoff, count, stroff, strsize = struct.unpack_from(order + 'IIII', command, 8)
-            content_end = max(content_end, symoff + count * (16 if header == 32 else 12), stroff + strsize)
-        elif cmd in (0x22, 0x80000022):  # LC_DYLD_INFO[_ONLY].
-            pairs = struct.unpack_from(order + '10I', command, 8)
-            content_end = max(content_end, *(start + length for start, length in zip(pairs[::2], pairs[1::2])))
-        elif cmd in (0x3, 0x1e, 0x26, 0x29, 0x2b, 0x2e, 0x80000033, 0x80000034, 0x36, 0x37, 0x38):
-            start, length = struct.unpack_from(order + 'II', command, 8)
-            content_end = max(content_end, start + length)
-        elif cmd == 0x31:  # LC_NOTE stores its file offset and size as uint64.
-            start, length = struct.unpack_from(order + 'QQ', command, 24)
-            content_end = max(content_end, start + length)
-        elif cmd == 0x16:  # LC_TWOLEVEL_HINTS.
-            start, count = struct.unpack_from(order + 'II', command, 8)
-            content_end = max(content_end, start + count * 4)
-        elif cmd == 0xb:  # LC_DYSYMTAB's six on-disk tables.
-            tables = struct.unpack_from(order + '12I', command, 32)
-            # https://github.com/apple-oss-distributions/cctools/blob/main/include/mach-o/loader.h
-            module_size = struct.calcsize(order + ('12IQ' if header == 32 else '13I'))
-            for index, record_size in enumerate((8, module_size, 4, 4, 8, 8)):
-                content_end = max(content_end, tables[index * 2] + tables[index * 2 + 1] * record_size)
-        offset += size
-    if offset != commands_end:
-        return data
+    signature, linkedit, content_end = scanned
     if signature is None:
         return data
     end, signature_size = struct.unpack_from(order + 'II', data, signature + 8)
     if end + signature_size != len(data) or content_end > end or any(data[content_end:end]):
         return data
+    out = bytearray(data)
     out[signature + 8:signature + 16] = bytes(8)
     if linkedit is not None:
         out[linkedit + vmsize:linkedit + vmsize + width] = bytes(width)
         out[linkedit + filesize:linkedit + filesize + width] = bytes(width)
     return bytes(out[:content_end])
+
+
+def _scan_commands(data, order, layout):
+    """Walk the load commands: (signature offset, __LINKEDIT offset, end of referenced content).
+    None when the command table is malformed."""
+    header, segment = layout[0], layout[1]
+    ncmds = struct.unpack_from(order + 'I', data, 16)[0]
+    offset, signature, linkedit = header, None, None
+    content_end = header + struct.unpack_from(order + 'I', data, 20)[0]
+    commands_end = content_end
+    if len(data) < header or commands_end > len(data) or ncmds > (commands_end - header) // 8:
+        return None
+    for _ in range(ncmds):
+        cmd, size = struct.unpack_from(order + 'II', data, offset)
+        if not _command_fits(cmd, size, offset, commands_end, layout):
+            return None
+        command = data[offset:offset + size]
+        if cmd == LC_CODE_SIGNATURE:
+            signature = offset
+        elif cmd == segment and _is_linkedit(command):
+            linkedit = offset
+        content_end = max(content_end, _command_end(cmd, command, order, layout))
+        offset += size
+    if offset != commands_end:
+        return None
+    return signature, linkedit, content_end
+
+
+def _command_fits(cmd, size, offset, commands_end, layout):
+    header, segment = layout[0], layout[1]
+    if size < 8 or offset + size > commands_end:
+        return False
+    if cmd == LC_CODE_SIGNATURE and size < 16:
+        return False
+    return not (cmd == segment and size < (72 if header == 32 else 56))
+
+
+def _is_linkedit(command):
+    return command[8:24].rstrip(b'\0') == b'__LINKEDIT'
+
+
+# Load commands holding one (file offset, size) uint32 pair at byte 8.
+OFFSET_SIZE_COMMANDS = (0x3, 0x1e, 0x26, 0x29, 0x2b, 0x2e, 0x80000033, 0x80000034, 0x36, 0x37, 0x38)
+
+
+def _command_end(cmd, command, order, layout):
+    """The end of the file content a load command references; 0 when it references none."""
+    header, segment = layout[0], layout[1]
+    if cmd == segment:
+        return _segment_end(command, order, layout)
+    if cmd == 0x2:  # LC_SYMTAB: symbols and string table.
+        symoff, count, stroff, strsize = struct.unpack_from(order + 'IIII', command, 8)
+        return max(symoff + count * (16 if header == 32 else 12), stroff + strsize)
+    if cmd in (0x22, 0x80000022):  # LC_DYLD_INFO[_ONLY].
+        pairs = struct.unpack_from(order + '10I', command, 8)
+        return max(start + length for start, length in zip(pairs[::2], pairs[1::2]))
+    if cmd in OFFSET_SIZE_COMMANDS:
+        start, length = struct.unpack_from(order + 'II', command, 8)
+        return start + length
+    if cmd == 0x31:  # LC_NOTE stores its file offset and size as uint64.
+        start, length = struct.unpack_from(order + 'QQ', command, 24)
+        return start + length
+    if cmd == 0x16:  # LC_TWOLEVEL_HINTS.
+        start, count = struct.unpack_from(order + 'II', command, 8)
+        return start + count * 4
+    if cmd == 0xb:  # LC_DYSYMTAB's six on-disk tables.
+        return _dysymtab_end(command, order, header)
+    return 0
+
+
+def _segment_end(command, order, layout):
+    """__LINKEDIT holds the signature, so only the other segments mark referenced content."""
+    header, _, _, filesize, field = layout
+    if _is_linkedit(command):
+        return 0
+    fileoff = struct.unpack_from(order + field, command, (40 if header == 32 else 32))[0]
+    length = struct.unpack_from(order + field, command, filesize)[0]
+    return fileoff + length
+
+
+def _dysymtab_end(command, order, header):
+    tables = struct.unpack_from(order + '12I', command, 32)
+    # https://github.com/apple-oss-distributions/cctools/blob/main/include/mach-o/loader.h
+    module_size = struct.calcsize(order + ('12IQ' if header == 32 else '13I'))
+    return max(tables[index * 2] + tables[index * 2 + 1] * record_size
+               for index, record_size in enumerate((8, module_size, 4, 4, 8, 8)))
 
 
 def unsigned_slices(path):
@@ -157,40 +200,51 @@ def unsigned_slices(path):
 
 def main(upstream, stamped):
     left, right = files(upstream), files(stamped)
-    problems = []
     # Only the icon the stamp replaced may differ; any other .icns must match upstream.
     icon_file = plistlib.loads((upstream / 'Contents/Info.plist').read_bytes()).get('CFBundleIconFile', '')
     stamped_icon = f"Contents/Resources/{icon_file.removesuffix('.icns')}.icns" if icon_file else None
-    for relative in sorted(set(left) | set(right)):
-        if relative == 'Contents/embedded.provisionprofile' and relative not in right:
-            continue
-        if relative not in left or relative not in right:
-            problems.append(f'only in {"upstream" if relative in left else "stamped"}: {relative}')
-            continue
-        a, b = left[relative], right[relative]
-        if relative == 'Contents/Info.plist':
-            pa, pb = plistlib.loads(a.read_bytes()), plistlib.loads(b.read_bytes())
-            changed = {k for k in set(pa) | set(pb) if pa.get(k) != pb.get(k)}
-            if changed - STAMPED_PLIST_KEYS:
-                problems.append(f'Info.plist keys changed: {sorted(changed - STAMPED_PLIST_KEYS)}')
-            continue
-        if relative == 'Contents/Resources/app-update.yml':
-            strip = lambda text: [line for line in text.splitlines()
-                                  if not line.startswith(('owner:', 'repo:'))]
-            if strip(a.read_text()) != strip(b.read_text()):
-                problems.append('app-update.yml changed beyond owner and repo')
-            continue
-        if relative == stamped_icon:
-            continue
-        if digest(a) == digest(b):
-            continue
-        if is_macho(a) and is_macho(b) and unsigned_slices(a) == unsigned_slices(b):
-            continue
-        problems.append(f'content differs: {relative}')
+    problems = [problem for relative in sorted(set(left) | set(right))
+                if (problem := _difference(relative, left, right, stamped_icon))]
     print(f'compared {len(left)} upstream files with {len(right)} stamped files')
     for problem in problems:
         print(problem)
     return 1 if problems else 0
+
+
+def _difference(relative, left, right, stamped_icon):
+    """Why one bundle path is not an allowed stamp difference, or None when it is."""
+    if relative == 'Contents/embedded.provisionprofile' and relative not in right:
+        return None
+    if relative not in left or relative not in right:
+        return f'only in {"upstream" if relative in left else "stamped"}: {relative}'
+    a, b = left[relative], right[relative]
+    if relative == 'Contents/Info.plist':
+        return _plist_difference(a, b)
+    if relative == 'Contents/Resources/app-update.yml':
+        return _feed_difference(a, b)
+    if relative == stamped_icon or digest(a) == digest(b):
+        return None
+    if is_macho(a) and is_macho(b) and unsigned_slices(a) == unsigned_slices(b):
+        return None
+    return f'content differs: {relative}'
+
+
+def _plist_difference(a, b):
+    pa, pb = plistlib.loads(a.read_bytes()), plistlib.loads(b.read_bytes())
+    changed = {k for k in set(pa) | set(pb) if pa.get(k) != pb.get(k)}
+    if changed - STAMPED_PLIST_KEYS:
+        return f'Info.plist keys changed: {sorted(changed - STAMPED_PLIST_KEYS)}'
+    return None
+
+
+def _without_feed_owner(text):
+    return [line for line in text.splitlines() if not line.startswith(('owner:', 'repo:'))]
+
+
+def _feed_difference(a, b):
+    if _without_feed_owner(a.read_text()) != _without_feed_owner(b.read_text()):
+        return 'app-update.yml changed beyond owner and repo'
+    return None
 
 
 if __name__ == '__main__':

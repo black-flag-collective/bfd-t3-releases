@@ -1,0 +1,174 @@
+name: SonarQube Scan
+
+# Every pull request into main must pass Sonar (the `Sonar required` check), and every push to
+# main is scanned. This repository is public, so every job runs on GitHub-hosted runners, and
+# the scan runs here rather than through the private action-workflows reusable workflow, which
+# GitHub does not let a public repository call (the same pattern as bfd-style-guide).
+# Nothing here writes to the repository, so a push to main cannot start another scan.
+on:
+  pull_request:
+    branches:
+    - main
+  push:
+    branches:
+    - main
+permissions:
+  contents: read
+concurrency:
+  group: sonar-scan-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    name: Bundle comparison tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        ref: ${{ github.event.pull_request.head.sha || github.sha }}
+        persist-credentials: false
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.14'
+    - name: Install coverage
+      run: python -m pip install coverage==7.17.5
+    - name: Run tests and measure coverage
+      run: |
+        set -euo pipefail
+        python -m coverage run --include='scripts/*' -m unittest discover -s scripts -p 'test_*.py' -q
+        python -m coverage xml -o coverage/coverage.xml
+    - name: Upload measured Python coverage
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      with:
+        name: python-coverage
+        path: coverage/coverage.xml
+        if-no-files-found: error
+        retention-days: 7
+  # Runs no repository code, so SONAR_TOKEN never shares a runner with it. Fork pull requests
+  # get no secret: the scan is skipped and `Sonar required` fails closed.
+  sonar:
+    name: Sonar
+    needs:
+    - tests
+    if: "${{\n  github.event_name != 'pull_request' ||\n  github.event.pull_request.head.repo.full_name == github.repository\n}}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+    - name: Mitigate Java4Shell in scanner JVMs
+      run: |
+        # Protect both the bundled launcher and the scanner engine, preserving existing options.
+        printf '%s\n' "JAVA_TOOL_OPTIONS=${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }-XX:-UseBASE64Intrinsics" >> "$GITHUB_ENV"
+        printf '%s\n' "SONAR_SCANNER_JAVA_OPTS=${SONAR_SCANNER_JAVA_OPTS:+$SONAR_SCANNER_JAVA_OPTS }-XX:-UseBASE64Intrinsics" >> "$GITHUB_ENV"
+    - name: Install the verified scanner trust-store JDK
+      uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+      with:
+        distribution: temurin
+        java-version: 21.0.13+100000002.0.LTS
+    - name: Use a clean scanner trust store
+      run: |
+        # Both launcher and engine must use this store, even when the CLI bundles its own JRE.
+        store="$JAVA_HOME/lib/security/cacerts"
+        test -s "$store"
+        test -r "$store"
+        # SONAR_SCANNER_JAVA_OPTS is split on whitespace without quote handling, so the path must be plain.
+        case "$store" in *[[:space:]\"\'\\]*) echo "trust store path needs quoting: refusing" >&2; exit 1;; esac
+        trust_option="-Djavax.net.ssl.trustStore=$store"
+        {
+          printf '%s\n' "JAVA_TOOL_OPTIONS=${JAVA_TOOL_OPTIONS:+$JAVA_TOOL_OPTIONS }$trust_option"
+          printf '%s\n' "SONAR_SCANNER_JAVA_OPTS=${SONAR_SCANNER_JAVA_OPTS:+$SONAR_SCANNER_JAVA_OPTS }$trust_option"
+          printf '%s\n' 'SONAR_SCANNER_SKIP_JRE_PROVISIONING=true'
+        } >> "$GITHUB_ENV"
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        fetch-depth: 0
+        ref: ${{ github.event.pull_request.head.sha || github.sha }}
+        persist-credentials: false
+    - name: Download measured Python coverage
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+      with:
+        name: python-coverage
+        path: coverage
+    # A pull request analysis needs Sonar to know its base branch. The first pull request on a
+    # new project (or one whose base was never scanned) analyses the base commit once as that
+    # branch, without coverage, before the pull request analysis. The next push to that branch
+    # replaces it with a full analysis.
+    - name: Check whether Sonar knows the base branch
+      id: base
+      if: ${{ github.event_name == 'pull_request' }}
+      env:
+        SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        PR_BASE: ${{ github.base_ref }}
+      run: |
+        set -euo pipefail
+        body="$RUNNER_TEMP/branches.json"
+        code=$(curl -sS --connect-timeout 5 --max-time 15 -o "$body" -w '%{http_code}' -u "${SONAR_TOKEN}:" \
+          "https://sonarqube.blackflag.design/api/project_branches/list?project=bfd-t3-releases")
+        case "$code" in
+          200) known=$(jq --arg b "$PR_BASE" 'any(.branches[]; .name == $b)' "$body") ;;
+          404) known=false ;;
+          *) echo "::error::Sonar branch lookup returned HTTP $code"; exit 1 ;;
+        esac
+        echo "Sonar knows $PR_BASE: $known"
+        echo "known=$known" >> "$GITHUB_OUTPUT"
+    - name: Check out the base commit
+      if: ${{ steps.base.outputs.known == 'false' }}
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        fetch-depth: 0
+        ref: ${{ github.event.pull_request.base.sha }}
+        path: .sonar-base
+        persist-credentials: false
+    - name: Use this pull request's Sonar settings for the base analysis
+      if: ${{ steps.base.outputs.known == 'false' }}
+      run: cp sonar-project.properties .sonar-base/sonar-project.properties
+    # Waiting orders the base analysis before the pull request analysis. The pull request's own
+    # gate decides this job, so the base commit's gate result does not.
+    - name: Analyse the base branch once
+      if: ${{ steps.base.outputs.known == 'false' }}
+      continue-on-error: true
+      uses: SonarSource/sonarqube-scan-action@7006c4492b2e0ee0f816d36501671557c97f5995
+      env:
+        SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        SONAR_HOST_URL: https://sonarqube.blackflag.design
+      with:
+        projectBaseDir: .sonar-base
+        args: -Dsonar.qualitygate.wait=true -Dsonar.branch.name=${{ github.base_ref }} -Dsonar.scm.revision=${{ github.event.pull_request.base.sha }}
+    - name: Choose the pull request or branch analysis
+      env:
+        EVENT_NAME: ${{ github.event_name }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        PR_BRANCH: ${{ github.head_ref }}
+        PR_BASE: ${{ github.base_ref }}
+        BRANCH: ${{ github.ref_name }}
+        REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+      run: |
+        set -euo pipefail
+        args="-Dsonar.qualitygate.wait=true -Dsonar.scm.revision=$REVISION"
+        if [ "$EVENT_NAME" = pull_request ]; then
+          args="$args -Dsonar.pullrequest.key=$PR_NUMBER -Dsonar.pullrequest.branch=$PR_BRANCH -Dsonar.pullrequest.base=$PR_BASE"
+        else
+          args="$args -Dsonar.branch.name=$BRANCH"
+        fi
+        printf 'SONAR_ARGS=%s\n' "$args" >> "$GITHUB_ENV"
+    - name: SonarQube scan
+      uses: SonarSource/sonarqube-scan-action@7006c4492b2e0ee0f816d36501671557c97f5995
+      env:
+        SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        SONAR_HOST_URL: https://sonarqube.blackflag.design
+      with:
+        args: ${{ env.SONAR_ARGS }}
+  # Factory policy: every merging PR must pass Sonar.
+  sonar-required:
+    name: Sonar required
+    needs: sonar
+    if: ${{ always() && (github.event_name == 'pull_request' || github.event_name == 'push') }}
+    runs-on: ubuntu-latest
+    steps:
+    - name: Require successful Sonar analysis
+      env:
+        SONAR_RESULT: ${{ needs.sonar.result }}
+      run: test "$SONAR_RESULT" = success
