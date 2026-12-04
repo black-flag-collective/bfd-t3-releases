@@ -48,7 +48,6 @@ svg.lucide{stroke-width:1.75}
 
 /* A row: one picture, one plain line. */
 li[data-thread-item],[data-testid=sidebar-row-card],[data-testid=sidebar-row-card]>div{height:auto!important;max-height:none!important}
-li[data-thread-item]{padding-block:1px!important}
 [data-thread-item] [data-sidebar-row]{position:relative;border-radius:10px!important;background-color:transparent!important;transition:background-color .16s var(--bfd-ease)}
 [data-thread-item] [data-sidebar-row]:hover{background-color:color-mix(in srgb,var(--bfd-ink) 6%,transparent)!important}
 [data-thread-item] [data-sidebar-row]:focus-visible{outline:2px solid var(--bfd-ink)!important;outline-offset:-2px}
@@ -66,7 +65,7 @@ li[data-thread-item]{padding-block:1px!important}
 [data-testid=sidebar-row-card]>div::before{content:var(--bfd-client-mark,none);grid-area:1/1;z-index:1;width:var(--bfd-t,30px);height:var(--bfd-t,30px);border-radius:calc(var(--bfd-t,30px)*.27);background:#fff var(--bfd-client-icon) center/72% auto no-repeat}
 /* The small face: who asked. A spark means the factory started it itself. */
 [data-testid=sidebar-row-card]>div::after{content:var(--bfd-who-on,none);grid-area:1/1;place-self:end;z-index:2;width:calc(var(--bfd-t,30px)*.54);height:calc(var(--bfd-t,30px)*.54);margin:0 -5px -4px 0;border-radius:50%;background:var(--bfd-side) var(--bfd-who) center/cover no-repeat;box-shadow:0 0 0 2px var(--bfd-side)}
-li[data-thread-item]{--bfd-who-on:var(--bfd-plain,var(--bfd-me-on,none));--bfd-who:var(--bfd-me)}
+li[data-thread-item]{padding-block:1px!important;--bfd-who-on:var(--bfd-plain,var(--bfd-me-on,none));--bfd-who:var(--bfd-me)}
 li[data-thread-item]:is([data-thread-item*=":mcp:launch:"],[data-thread-item*=":thread:delegated-task:"],[data-thread-item*=":thread:subagent:"]){--bfd-who-on:var(--bfd-plain,"");--bfd-who:var(--bfd-ic-agent)}
 
 /* The line. A title's label ("UPDATE:", "NEEDS KEITH:") is for the phone, which has no
