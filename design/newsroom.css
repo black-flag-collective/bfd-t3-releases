@@ -55,7 +55,7 @@
   }
   [data-chat-header] div:has(> nav[aria-label="Thread breadcrumb"])::before {
     /* The released base resets bfdneeds on body. Earlier sidebar rows increment that counter. */
-    content:var(--news-headline,"Threads needing a decision · " counter(bfdneeds));
+    content:var(--news-headline,var(--bfd-quiet,"Nothing is waiting on you."));
     left:calc(var(--news-start) + var(--news-plate-width)); right:var(--news-tail);
     padding-inline:15px; overflow:hidden; font-size:15px; font-weight:550;
     display:flex; align-items:center; white-space:normal; line-height:1.25;

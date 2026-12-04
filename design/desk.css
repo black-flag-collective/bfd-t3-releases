@@ -1,0 +1,141 @@
+/* The desk: the sidebar a person sits down to. Source for the part of the theme before
+   the newsroom marker. scripts/build-theme.py packs it with design/images.json. */
+:root{
+--bfd-ink:#171717;--bfd-paper:#FAFAFA;--bfd-line:#D4D4D8;--bfd-muted:#64646D;--bfd-gold:#805B00;
+--bfd-mint:#0C7243;--bfd-stuck:#B52222;--bfd-blue:#2A5CD9;--bfd-dim:#71717A;--bfd-side:#E4E4E7;
+--bfd-ease:cubic-bezier(.2,.7,.2,1);
+}
+.dark{
+--bfd-ink:#F4F4F5;--bfd-paper:#1B1B1F;--bfd-line:#2E2E33;--bfd-muted:#A1A1AA;--bfd-gold:#FFC800;
+--bfd-mint:#5AE09A;--bfd-stuck:#FF8787;--bfd-blue:#8FB0FF;--bfd-dim:#8E8E98;--bfd-side:#111113;
+}
+body{counter-reset:bfdneeds}
+html,body,button,input,textarea,select,.composer-tiptap,.chat-markdown{font-family:"Montserrat",ui-sans-serif,system-ui,sans-serif!important}
+.chat-markdown h1,.chat-markdown h2,.chat-markdown h3{font-weight:700!important;letter-spacing:0!important}
+
+/* Chrome */
+a[aria-label="T3 Code home"]>*{display:none!important}
+a[aria-label="T3 Code home"]{display:inline-flex!important;align-items:center!important;gap:0!important}
+a[aria-label="T3 Code home"]::before{content:"";display:inline-block;width:57px;height:19px;flex-shrink:0;background:var(--bfd-ink);-webkit-mask:var(--bfd-wm) no-repeat left center/contain;mask:var(--bfd-wm) no-repeat left center/contain}
+a[aria-label="T3 Code home"]::after{content:"Agora";margin-left:12px;padding-left:12px;border-left:1px solid var(--bfd-line);font:600 16px/19px "Montserrat",sans-serif;color:var(--bfd-ink);white-space:nowrap}
+[aria-label="Go back"],[aria-label="Go forward"]{display:none!important}
+/* Which computer runs a thread is machinery. It never shows. */
+:has(>[data-environment-identification]),[data-environment-identification]{display:none!important}
+[data-user-message-bubble]{border:1px solid var(--bfd-line)!important;border-radius:12px!important}
+[data-slot=composer-host]{border-radius:12px!important;border:1px solid var(--bfd-line)!important;transition:border-color .18s var(--bfd-ease),box-shadow .18s var(--bfd-ease)}
+[data-slot=composer-host]:focus-within{border-color:var(--bfd-muted)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--bfd-ink) 7%,transparent)}
+[data-thread-details-card]{border:1px solid var(--bfd-line)!important;border-radius:12px!important}
+[data-chat-header]{border-bottom:1px solid var(--bfd-line)!important}
+[data-slot=dialog-popup],[data-slot=popover-popup],[data-slot=menu-popup]{border-radius:12px!important;border:1px solid var(--bfd-line)!important}
+[data-slot=tooltip-popup]{border-radius:6px!important;font-weight:500}
+[data-slot=button]{border-radius:8px}
+[data-slot=button],[data-toolbar-control]{transition:background-color .14s var(--bfd-ease),color .14s var(--bfd-ease),border-color .14s var(--bfd-ease),transform .08s var(--bfd-ease)}
+[data-slot=button]:active{transform:scale(.97)}
+.chat-markdown-codeblock{border:1px solid var(--bfd-line)!important;border-radius:8px!important}
+svg.lucide{stroke-width:1.75}
+::-webkit-scrollbar-thumb{background:var(--bfd-line);border-radius:8px}
+::selection{background:color-mix(in srgb,var(--bfd-gold) 32%,transparent)}
+
+/* Shelves the app owns */
+[data-slot=sidebar] li:has([data-testid$="-shelf-toggle"]),[data-slot=sidebar] :has(>[data-testid$="-shelf-toggle"]){margin-top:14px!important;padding-top:8px;border-top:1px solid var(--bfd-line)}
+[data-testid$="-shelf-toggle"]{font-weight:600!important;color:var(--bfd-muted)!important;transition:color .14s var(--bfd-ease)}
+[data-testid$="-shelf-toggle"]:hover{color:var(--bfd-ink)!important}
+[data-testid=sidebar-snoozed-shelf-toggle]>span:first-child{font-size:0!important}
+[data-testid=sidebar-snoozed-shelf-toggle]>span:first-child::before{content:"Later";font:700 12px/16px "Montserrat",sans-serif}
+/* Running threads sit with their owner, so the app's Working shelf has no heading of its
+   own. Collapsed, it stays a visible line so it can be opened again. */
+[data-slot=sidebar] ul[role=presentation]>[data-testid=sidebar-working-header]:has([aria-expanded=true]){height:0!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden}
+
+/* A row: one picture, one plain line. */
+li[data-thread-item],[data-testid=sidebar-row-card],[data-testid=sidebar-row-card]>div{height:auto!important;max-height:none!important}
+[data-thread-item] [data-sidebar-row]{position:relative;border-radius:10px!important;background-color:transparent!important;transition:background-color .16s var(--bfd-ease)}
+[data-thread-item] [data-sidebar-row]:hover{background-color:color-mix(in srgb,var(--bfd-ink) 6%,transparent)!important}
+[data-thread-item] [data-sidebar-row]:focus-visible{outline:2px solid var(--bfd-ink)!important;outline-offset:-2px}
+/* Where you are. */
+[data-thread-item] [data-sidebar-row]:is([aria-current=page],[aria-current=true]){background-color:color-mix(in srgb,var(--bfd-ink) 10%,transparent)!important;box-shadow:inset 3px 0 0 var(--bfd-ink)}
+[data-sidebar-row]>div{position:relative;z-index:auto!important}
+[data-testid=sidebar-row-card]{display:block!important}
+[data-testid=sidebar-row-card]>div{display:grid!important;grid-template-columns:var(--bfd-t,30px) minmax(0,1fr) auto;column-gap:10px;align-items:center;min-height:calc(var(--bfd-t,30px) + 14px);padding:7px 8px 7px 10px!important}
+[data-testid=sidebar-row-card]>div>div:nth-child(n+3){display:none!important}
+[data-testid=sidebar-row-card]>div>.flex.h-5{display:contents}
+[data-testid=sidebar-row-card]>div>.flex.h-5>*{display:none!important}
+
+/* The picture: the project's own icon, or the client's mark when the work is a client's. */
+[data-testid=sidebar-row-card]>div>.flex.h-5>.size-4{display:block!important;grid-area:1/1;width:var(--bfd-t,30px)!important;height:var(--bfd-t,30px)!important;border-radius:calc(var(--bfd-t,30px)*.27);overflow:hidden;& :is(svg,img){width:100%!important;height:100%!important}}
+[data-testid=sidebar-row-card]>div::before{content:var(--bfd-client-mark,none);grid-area:1/1;z-index:1;width:var(--bfd-t,30px);height:var(--bfd-t,30px);border-radius:calc(var(--bfd-t,30px)*.27);background:#fff var(--bfd-client-icon) center/72% auto no-repeat}
+/* The small face: who asked. A spark means the factory started it itself. */
+[data-testid=sidebar-row-card]>div::after{content:var(--bfd-who-on,none);grid-area:1/1;place-self:end;z-index:2;width:calc(var(--bfd-t,30px)*.54);height:calc(var(--bfd-t,30px)*.54);margin:0 -5px -4px 0;border-radius:50%;background:var(--bfd-side) var(--bfd-who) center/cover no-repeat;box-shadow:0 0 0 2px var(--bfd-side)}
+li[data-thread-item]{padding-block:1px!important;--bfd-who-on:var(--bfd-plain,var(--bfd-me-on,none));--bfd-who:var(--bfd-me)}
+li[data-thread-item]:is([data-thread-item*=":mcp:launch:"],[data-thread-item*=":thread:delegated-task:"],[data-thread-item*=":thread:subagent:"]){--bfd-who-on:var(--bfd-plain,"");--bfd-who:var(--bfd-ic-agent)}
+
+/* The line. A title's label ("UPDATE:", "NEEDS KEITH:") is for the phone, which has no
+   sections. Here the section already says it, so the label sits alone on a first line
+   that is moved out of view. It works in any font: the first line's word spacing is too
+   wide for a second word (or, for NEEDS, a third) to fit. */
+[data-testid=sidebar-row-card] .mt-1.flex{grid-area:1/2;display:block!important;margin:0!important;min-width:0;overflow:hidden;container-type:inline-size}
+[data-testid=sidebar-row-card] .mt-1.flex .truncate{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:calc(var(--bfd-lines,2) + var(--bfd-skip,0));white-space:normal!important;overflow:hidden!important;overflow-wrap:anywhere;font-size:13px!important;line-height:17px!important;font-weight:var(--bfd-weight,500)!important;color:var(--bfd-tcol,var(--bfd-ink))!important;margin-top:calc(-17px*var(--bfd-skip,0));max-height:calc(17px*(var(--bfd-lines,2) + var(--bfd-skip,0)))}
+[data-sidebar-row]:is([aria-label^="UPDATE: "],[aria-label^="AUTOMATION: "],[aria-label^="NEEDS "][aria-label*=": "]){--bfd-skip:1}
+[data-sidebar-row]:is([aria-label^="UPDATE: "],[aria-label^="AUTOMATION: "]) .mt-1.flex .truncate::first-line{word-spacing:100cqi;color:transparent}
+[data-sidebar-row][aria-label^="NEEDS "][aria-label*=": "] .mt-1.flex .truncate::first-line{word-spacing:calc(100cqi - 135px);color:transparent}
+
+/* The right edge: a time, or how long it has been running. No status words. */
+[data-testid=sidebar-row-card]>div>.flex.h-5>[class~="group/sidebar-status-slot"]{display:flex!important;margin:0!important;grid-area:1/3;min-width:0!important;height:20px;align-self:center;align-items:center!important;gap:0!important;line-height:1!important;font-size:10px!important;font-weight:500;color:var(--bfd-dim)!important;font-variant-numeric:tabular-nums}
+[class~="group/sidebar-status-slot"]>span:first-child{display:flex;align-items:center}[class~="group/sidebar-status-slot"]>span:first-child .inline-flex{align-items:center;font-size:0!important;gap:0!important;color:inherit!important;& svg{display:none!important}& span[aria-hidden]{font-size:10px}}
+[data-testid=sidebar-row-card] button[aria-label="Settle thread"]{font-size:0!important;gap:0!important;padding-inline:4px!important;color:var(--bfd-ink)!important}
+button[aria-label="Settle thread"]:hover{background:color-mix(in srgb,var(--bfd-ink) 8%,transparent)}
+button[aria-label="Settle thread"]:focus-visible{outline:2px solid var(--bfd-ink);outline-offset:2px}
+/* On a person's own work the right edge also says where it stands. */
+[data-testid=sidebar-row-card]>div>.flex.h-5>[class~="group/sidebar-status-slot"]::before{content:var(--bfd-say,none);margin-right:5px;font-size:11px;font-weight:650;color:var(--bfd-saycol,inherit);white-space:nowrap}
+/* Finished and not opened yet: a dot and a heavier line. Opening it clears both. */
+[data-sidebar-row][aria-label*=", Done"]{--bfd-weight:650}
+[data-sidebar-row][aria-label*=", Done"] [class~="group/sidebar-status-slot"]>span:first-child::before{content:"";display:block;margin-left:6px;width:8px;height:8px;border-radius:50%;background:var(--bfd-blue)}
+/* In motion: the picture breathes. Broken: it is ringed red. Both are the factory's to fix. */
+[data-sidebar-row]:is([aria-label*=", Working"],[aria-label*=", Goal"],[aria-label*=", Setting up"],[aria-label*=", Waiting"],[aria-label*=", Failed"],[aria-label*=", Limited"])::before{content:"";position:absolute;pointer-events:none;left:7px;top:calc(50% - var(--bfd-t,30px)/2 - 3px);width:calc(var(--bfd-t,30px) + 6px);height:calc(var(--bfd-t,30px) + 6px);box-sizing:border-box;border:2px solid var(--bfd-mint);border-radius:calc(var(--bfd-t,30px)*.27 + 3px);animation:bfd-breathe 1.8s ease-in-out infinite alternate}
+[data-sidebar-row]:is([aria-label*=", Failed"],[aria-label*=", Limited"])::before{border-color:var(--bfd-stuck);animation:none}
+[data-sidebar-row]:is([aria-label*=", Working"],[aria-label*=", Goal"],[aria-label*=", Setting up"]) [class~="group/sidebar-status-slot"]{color:var(--bfd-mint)!important}
+@keyframes bfd-breathe{from{opacity:.25}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){[data-thread-item] [data-sidebar-row],[data-slot=button]{transition:none!important}[data-sidebar-row]::before{animation:none!important}}
+
+/* Who asked, from a title that ends "· Name". */
+/*FACES*/
+
+/* Whose work it is. */
+/*CLIENTS*/
+
+/* Sections. The app's own state and the title's label decide; nothing is typed by hand.
+   A section shows only while it has rows. */
+[data-slot=sidebar] ul[role=presentation]>li[data-thread-item]:has(button[aria-label="Discard draft"]){order:-20;--bfd-tcol:var(--bfd-muted)}
+[data-slot=sidebar] ul[role=presentation]>li[data-thread-item]:has([data-sidebar-row][aria-label^="AUTOMATION: "]:not([aria-label*=", Failed"],[aria-label*=", Limited"])):not(:has([data-sidebar-parent^="shelf:s"])){display:none!important}
+[data-slot=sidebar] ul[role=presentation]>li[data-thread-item]:not(:has([data-sidebar-parent^="shelf:s"],button[aria-label="Discard draft"],[data-sidebar-row][aria-label^="AUTOMATION: "]:not([aria-label*=", Failed"],[aria-label*=", Limited"]))){
+display:flex;flex-wrap:wrap;content-visibility:visible!important;
+&>*{flex:0 0 100%;min-width:0}
+&::before{content:var(--bfd-h,none);flex:0 0 100%;order:-1;box-sizing:border-box;padding:18px 0 6px 12px;font:650 12px/16px "Montserrat",sans-serif;color:var(--bfd-hcol,var(--bfd-dim))}
+/* Only a person can do these: reply, approve a send, pay, sign, enter a code. */
+&:has([data-sidebar-row]:is(/*ONLY*/)){order:-25;counter-increment:bfdneeds;--bfd-weight:650;&:nth-child(1 of &){--bfd-h:"Only you can do";--bfd-hcol:var(--bfd-gold)}}
+/* Work a person started comes next, under the name of the work itself: one section per
+   client or subject they have threads in, so the headings change with what they are doing.
+   Each row says where it stands. */
+/*SUBJECTS*/
+/* What the factory did on its own. Something to look at is news, never a task. Only the
+   newest five show: news nobody opened is not going to be opened, so the rest waits out
+   of sight for the factory to settle. */
+&:is(/*FACTORY*/):has([data-sidebar-row][aria-label*=", Done"]:not(/*ONLY*/)){order:-4;--bfd-plain:none;--bfd-t:20px;--bfd-lines:1;&:nth-child(1 of &){--bfd-h:"The factory finished"}&:nth-child(n+6 of &){display:none!important}}
+&:is(/*FACTORY*/):has([data-sidebar-row]:not(/*SORTED*/,[aria-label*=", Done"])),&:is(/*FACTORY*/):has([data-sidebar-row]:is(/*NEWS*/):is(/*RUN*/):not(/*ONLY*/)){order:-3;--bfd-t:20px;--bfd-lines:1;--bfd-plain:none;&:nth-child(1 of &){--bfd-h:"The factory is working on"}&:nth-child(n+9 of &){display:none!important}}
+/* Finished and opened. Compact, and still above the app's Later and Settled shelves;
+   the factory clears these itself. */
+&:has([data-sidebar-row]:is(/*NEWS*/):not(/*LIVE*/,[aria-label*=", Done"])){order:-1;--bfd-t:20px;--bfd-lines:1;--bfd-tcol:var(--bfd-muted);&:nth-child(1 of &){--bfd-h:"Seen"}&:nth-child(n+6 of &){display:none!important}}
+}
+
+/* The header with no news to read: say whether anything is waiting on the person. */
+[data-slot=sidebar-wrapper]:has([data-sidebar-row]:is(/*ONLY*/)){--bfd-quiet:"Waiting on you \B7  " counter(bfdneeds)}
+
+/* With no bulletin on air there is no one to credit, so the plate steps aside. */
+@media(min-width:900px){@container bfd-newsroom not style(--news-ready:1){
+[data-chat-header]::before{display:none!important}
+[data-chat-header] div:has(>nav[aria-label="Thread breadcrumb"])::before{left:var(--news-start)!important;border-left:3px solid var(--bfd-gold);color:var(--bfd-muted)!important}
+}}
+
+/* The hover card */
+[data-slot=tooltip-popup]:has([data-slot=tooltip-viewport]>div>div.grid){max-width:min(380px,calc(100vw - 32px))!important;border:1px solid var(--bfd-line)!important;border-radius:12px!important;background:var(--bfd-paper)!important;color:var(--bfd-ink)!important;box-shadow:0 12px 32px rgba(0,0,0,.18);backdrop-filter:none!important}
+[data-slot=tooltip-popup]:has([data-slot=tooltip-viewport]>div>div.grid) .truncate{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere;line-height:1.5!important}
+body:has([data-sidebar-row] button[aria-label="Settle thread"]:is(:hover,:focus-visible)) [data-slot=tooltip-popup]:has([data-slot=tooltip-viewport]>div>div.grid){visibility:hidden}
