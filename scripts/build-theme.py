@@ -16,11 +16,13 @@ marker = "/* BFD newsroom */"
 PEOPLE = ("Bobby", "Eli", "Kali", "Keith", "Mary", "Matias", "Nelson", "Pascal", "Reggie")
 SPELLINGS = {"Matias": ("Matias", "Mat\\ED as")}
 # Title or project text that identifies a client, and the mark it shows.
+CAMP = "Camp Southern Ground"
+CAMP_WORDS = ("Warrior Week", CAMP)
 CLIENTS = (
     ("PA", ("PowerAdvice", "power-advice")),
     ("HSW", ("Healthspan", "longevity-strategist")),
     ("NCEE", ("NCEE",)),
-    ("CSG", ("Warrior Week", "Camp Southern Ground")),
+    ("CSG", CAMP_WORDS),
     ("Trabian", ("Trabian",)),
 )
 ASK = '[aria-label*=", Approval"],[aria-label*=", Input"],[aria-label*=", Request"]'
@@ -70,7 +72,7 @@ SUBJECTS = (
     ("Healthspan Wealth", ("Healthspan", "longevity-strategist")),
     ("PowerAdvice", ("PowerAdvice", "power-advice")),
     ("NCEE", ("NCEE",)),
-    ("Camp Southern Ground", ("Warrior Week", "Camp Southern Ground")),
+    (CAMP, CAMP_WORDS),
     ("Trabian", ("Trabian",)),
     ("The blog and site", ("blog", "bfd-front-door", "bfd-cms")),
     ("Everything else you started", ()),
