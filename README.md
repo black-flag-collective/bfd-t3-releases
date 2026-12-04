@@ -44,29 +44,41 @@ them. The theme kept the repository's name because every computer already fetche
 
 ## The sidebar
 
-The sidebar is an update board. A thread's title and the app's own status decide where it sits,
-never who is looking:
+The sidebar is the desk a person sits down to. It answers two questions, in this order: what can
+only I do, and what should I know. Everything else belongs to the factory and stays out of the way.
+Which computer runs a thread never shows.
 
-- **Needs Keith** or **Needs action**: `NEEDS <NAME>: <exact action>` titles, and any thread
-  stopped on an approval, question or request. The heading says **Needs Keith** when every row
-  names Keith, and **Needs action** for anyone else or a mix. Replies and send approvals
-  (`NEEDS <NAME>: Reply to <person> — <subject>`, `NEEDS <NAME>: Approve send — <audience>: <subject>`)
-  lead the group.
-- **Updates**: `UPDATE: <result>`, finished work a person should know about. The native checkmark
-  appears on hover or keyboard focus and settles the thread.
-- **Working**: a turn is running now.
-- **Automations**: `AUTOMATION: <plain name>` scheduled jobs, in compact one-line rows.
-  Failed or limited runs turn red and stay in this group.
-- **Open threads**: every other open thread. Agents have it; a failed or out-of-usage row says so.
+A row is one picture and one plain line. The picture is the client's mark when the work is a
+client's, otherwise the project's own icon. The small circle on it is who asked: a teammate's
+portrait when the title ends with a middle dot and a first name (`UPDATE: Invite sent · Eli`), the
+viewer's own portrait on work they started, and a spark on work the factory started itself. Status
+is shown without words: the picture breathes while a turn runs, is ringed red when a run failed, and
+a blue dot with a heavier line marks finished work that has not been opened. Opening it clears both.
+
+The title's label and the app's own state decide the section. Nothing is sorted by hand, and a
+section appears only while it has rows:
+
+- **Only you**: a thread stopped on an approval, question or request, and `NEEDS <NAME>: <exact
+  action>` titles: pay, sign, enter a code, approve outgoing text. This is the only section that
+  counts as waiting on a person.
+- **New**: finished and unopened `UPDATE: <result>` threads. A `NEEDS` title that only asks someone
+  to look (`Review`, `Brief`, `Read`, `Look at`, `Watch`, `See`) lands here too: something to look
+  at is news, never a task.
+- **Yours**: in-flight threads a person started.
+- **Factory**: in-flight threads an agent started, in compact one-line rows.
+- **Seen**: updates that have been opened, compact and muted. The factory settles these itself.
 - **Later**: the app's snoozed shelf.
 
-Scheduled jobs settle their own thread at the end of each run. Automations are a normal
-section below Working, not a sticky footer; they stay out of the ticker. Unsent drafts
-stay out of every group and count.
+`AUTOMATION: <plain name>` threads are hidden unless a run failed. The labels stay in titles because
+the phone app shows no theme; on the desktop the label is moved out of view, since the section
+already says it. With no bulletin to read, the header says whether anything is waiting on the person.
 
-A title that ends with a middle dot and a first name, as in `UPDATE: Invite sent · Eli`, shows
-that person as the one who asked.
-Portraits are embedded in the theme, so a new teammate needs a portrait added to it.
+Portraits and client marks are embedded in `design/images.json`, so a new teammate or client needs
+an image added there. The released theme cannot know who is looking; each computer's theme follower
+adds the viewer's portrait.
+
+Edit `design/desk.css` (sidebar and chrome), `design/newsroom.css` and `design/forecast-panel.css`
+(header), then run `python3 scripts/build-theme.py`. `themes/bfd-agora.json` is generated.
 
 ## Company branding
 
