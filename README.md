@@ -55,19 +55,22 @@ viewer's own portrait on work they started, and a spark on work the factory star
 is shown without words: the picture breathes while a turn runs, is ringed red when a run failed, and
 a blue dot with a heavier line marks finished work that has not been opened. Opening it clears both.
 
-The title's label and the app's own state decide the section. Nothing is sorted by hand, and a
-section appears only while it has rows:
+The title's label, the app's own state and who started the thread decide the section. Nothing is
+sorted by hand, and a section appears only while it has rows. Work a person started always sits
+above what the factory did on its own:
 
-- **Only you**: a thread stopped on an approval, question or request, and `NEEDS <NAME>: <exact
-  action>` titles: pay, sign, enter a code, approve outgoing text. This is the only section that
-  counts as waiting on a person.
-- **New**: finished and unopened `UPDATE: <result>` threads. A `NEEDS` title that only asks someone
-  to look (`Review`, `Brief`, `Read`, `Look at`, `Watch`, `See`) lands here too: something to look
-  at is news, never a task.
-- **Yours**: in-flight threads a person started.
-- **Factory**: in-flight threads an agent started, in compact one-line rows.
+- **Only you can do**: a thread stopped on an approval, question or request, and `NEEDS <NAME>:
+  <exact action>` titles: pay, sign, enter a code, approve outgoing text. This is the only section
+  that counts as waiting on a person.
+- **Ready for you**: threads a person started that have finished and not been opened.
+- **Still going**: threads a person started that are running now.
+- **Where you left off**: conversations a person started that are sitting idle, in compact rows.
+- **The factory finished**: unopened `UPDATE: <result>` threads an agent started. A `NEEDS` title
+  that only asks someone to look (`Review`, `Brief`, `Read`, `Look at`, `Watch`, `See`) lands here
+  too: something to look at is news, never a task. A backlog stays compact after the newest six.
+- **The factory is working on**: in-flight threads an agent started, in compact one-line rows.
 - **Seen**: updates that have been opened, compact and muted. The factory settles these itself.
-- **Later**: the app's snoozed shelf.
+- **Later** and **Settled**: the app's own shelves.
 
 `AUTOMATION: <plain name>` threads are hidden unless a run failed. The labels stay in titles because
 the phone app shows no theme; on the desktop the label is moved out of view, since the section

@@ -17,7 +17,7 @@ class PackTests(unittest.TestCase):
         self.assertEqual(packed, 'a>b{content: "a  {b} /* c */";color: red}')
 
     def test_placeholders_become_selectors(self):
-        packed = build.pack('li:is(/*FACTORY*/){x:1}/*FACES*//*CLIENTS*/a:not(/*SOFT*/,/*ONLY*/,/*RUN*/,/*LIVE*/,/*SORTED*/){y:2}')
+        packed = build.pack('li:is(/*FACTORY*/){x:1}/*FACES*//*CLIENTS*/a:not(/*SOFT*/,/*ONLY*/,/*RUN*/,/*LIVE*/,/*SORTED*/,/*NEWS*/){y:2}')
         self.assertNotIn('/*', packed)
         self.assertIn('[data-thread-item*=":mcp:launch:"]', packed)
         self.assertIn('--bfd-who:var(--bfd-av-eli)', packed)

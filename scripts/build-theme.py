@@ -34,6 +34,7 @@ FRAGMENTS = {
     "RUN": MOVING,
     "LIVE": MOVING + "," + ASK,
     "FACTORY": '[data-thread-item*=":mcp:launch:"],[data-thread-item*=":thread:delegated-task:"],[data-thread-item*=":thread:subagent:"]',
+    "NEWS": '[aria-label^="UPDATE: "],[aria-label^="NEEDS "][aria-label*=": "]:is(' + SOFT + ")",
     "SORTED": ASK + ',[aria-label^="NEEDS "][aria-label*=": "],[aria-label^="UPDATE: "]',
 }
 
