@@ -51,7 +51,9 @@ Which computer runs a thread never shows.
 A row is one picture and one plain line. The picture is the client's mark when the work is a
 client's, otherwise the project's own icon. The small circle on it is who asked: a teammate's
 portrait when the title ends with a middle dot and a first name (`UPDATE: Invite sent · Eli`), the
-viewer's own portrait on work they started, and a spark on work the factory started itself. Status
+viewer's own portrait on work they started where it sits among other people's (inside their own
+sections it is left off, since everything there is theirs), and a spark on work the factory
+started itself. Status
 is shown without words: the picture breathes while a turn runs, is ringed red when a run failed, and
 a blue dot with a heavier line marks finished work that has not been opened. Opening it clears both.
 
@@ -67,7 +69,7 @@ above what the factory did on its own, and it is filed under what it is about, n
   and the words that match them are the `SUBJECTS` list in `scripts/build-theme.py`; a subject
   shows only while it has a thread. Each row says where it stands in a word beside the time:
   `Still going`, `Ready` (finished and not opened yet) or `Being fixed`.
-- **The factory finished**: unopened `UPDATE: <result>` threads an agent started. A `NEEDS` title
+- **The factory finished**: finished, unopened threads an agent started, `UPDATE: <result>` or not. A `NEEDS` title
   that only asks someone to look (`Review`, `Brief`, `Read`, `Look at`, `Watch`, `See`) lands here
   too: something to look at is news, never a task. Only the newest five show.
 - **The factory is working on**: in-flight threads an agent started, in compact one-line rows. The

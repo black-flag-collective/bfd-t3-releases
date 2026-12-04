@@ -28,7 +28,12 @@ CLIENTS = (
 ASK = '[aria-label*=", Approval"],[aria-label*=", Input"],[aria-label*=", Request"]'
 RUN = '[aria-label*=", Working"],[aria-label*=", Goal"],[aria-label*=", Setting up"],[aria-label*=", Waiting"]'
 MOVING = RUN + ',[aria-label*=", Failed"],[aria-label*=", Limited"]'
-SOFT = ",".join(f'[aria-label*=": {verb}" i]' for verb in ("Review ", "Brief", "Read ", "Look at ", "Watch ", "See "))
+# A verb ends at a space, or at the comma before the row's state when it is the whole title.
+SOFT = ",".join(
+    f'[aria-label*=": {verb}{end}" i]'
+    for verb in ("Review", "Brief", "Read", "Look at", "Watch", "See")
+    for end in (" ", ",")
+)
 FRAGMENTS = {
     # A NEEDS title that only asks someone to look is news, not a task.
     "SOFT": SOFT,

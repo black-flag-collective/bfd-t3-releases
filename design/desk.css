@@ -90,7 +90,7 @@ button[aria-label="Settle thread"]:focus-visible{outline:2px solid var(--bfd-ink
 [data-sidebar-row][aria-label*=", Done"]{--bfd-weight:650}
 [data-sidebar-row][aria-label*=", Done"] [class~="group/sidebar-status-slot"]>span:first-child::before{content:"";display:block;margin-left:6px;width:8px;height:8px;border-radius:50%;background:var(--bfd-blue)}
 /* In motion: the picture breathes. Broken: it is ringed red. Both are the factory's to fix. */
-[data-sidebar-row]:is([aria-label*=", Working"],[aria-label*=", Goal"],[aria-label*=", Setting up"],[aria-label*=", Failed"],[aria-label*=", Limited"])::before{content:"";position:absolute;pointer-events:none;left:7px;top:calc(50% - var(--bfd-t,30px)/2 - 3px);width:calc(var(--bfd-t,30px) + 6px);height:calc(var(--bfd-t,30px) + 6px);box-sizing:border-box;border:2px solid var(--bfd-mint);border-radius:calc(var(--bfd-t,30px)*.27 + 3px);animation:bfd-breathe 1.8s ease-in-out infinite alternate}
+[data-sidebar-row]:is([aria-label*=", Working"],[aria-label*=", Goal"],[aria-label*=", Setting up"],[aria-label*=", Waiting"],[aria-label*=", Failed"],[aria-label*=", Limited"])::before{content:"";position:absolute;pointer-events:none;left:7px;top:calc(50% - var(--bfd-t,30px)/2 - 3px);width:calc(var(--bfd-t,30px) + 6px);height:calc(var(--bfd-t,30px) + 6px);box-sizing:border-box;border:2px solid var(--bfd-mint);border-radius:calc(var(--bfd-t,30px)*.27 + 3px);animation:bfd-breathe 1.8s ease-in-out infinite alternate}
 [data-sidebar-row]:is([aria-label*=", Failed"],[aria-label*=", Limited"])::before{border-color:var(--bfd-stuck);animation:none}
 [data-sidebar-row]:is([aria-label*=", Working"],[aria-label*=", Goal"],[aria-label*=", Setting up"]) [class~="group/sidebar-status-slot"]{color:var(--bfd-mint)!important}
 @keyframes bfd-breathe{from{opacity:.25}to{opacity:1}}
@@ -119,8 +119,8 @@ display:flex;flex-wrap:wrap;content-visibility:visible!important;
 /* What the factory did on its own. Something to look at is news, never a task. Only the
    newest five show: news nobody opened is not going to be opened, so the rest waits out
    of sight for the factory to settle. */
-&:is(/*FACTORY*/):has([data-sidebar-row]:is(/*NEWS*/)[aria-label*=", Done"]:not(/*ONLY*/)){order:-4;--bfd-plain:none;--bfd-t:20px;--bfd-lines:1;&:nth-child(1 of &){--bfd-h:"The factory finished"}&:nth-child(n+6 of &){display:none!important}}
-&:is(/*FACTORY*/):has([data-sidebar-row]:not(/*SORTED*/)),&:is(/*FACTORY*/):has([data-sidebar-row]:is(/*NEWS*/):is(/*RUN*/):not(/*ONLY*/)){order:-3;--bfd-t:20px;--bfd-lines:1;--bfd-plain:none;&:nth-child(1 of &){--bfd-h:"The factory is working on"}&:nth-child(n+9 of &){display:none!important}}
+&:is(/*FACTORY*/):has([data-sidebar-row][aria-label*=", Done"]:not(/*ONLY*/)){order:-4;--bfd-plain:none;--bfd-t:20px;--bfd-lines:1;&:nth-child(1 of &){--bfd-h:"The factory finished"}&:nth-child(n+6 of &){display:none!important}}
+&:is(/*FACTORY*/):has([data-sidebar-row]:not(/*SORTED*/,[aria-label*=", Done"])),&:is(/*FACTORY*/):has([data-sidebar-row]:is(/*NEWS*/):is(/*RUN*/):not(/*ONLY*/)){order:-3;--bfd-t:20px;--bfd-lines:1;--bfd-plain:none;&:nth-child(1 of &){--bfd-h:"The factory is working on"}&:nth-child(n+9 of &){display:none!important}}
 /* Finished and opened. Compact, and still above the app's Later and Settled shelves;
    the factory clears these itself. */
 &:has([data-sidebar-row]:is(/*NEWS*/):not(/*LIVE*/,[aria-label*=", Done"])){order:-1;--bfd-t:20px;--bfd-lines:1;--bfd-tcol:var(--bfd-muted);&:nth-child(1 of &){--bfd-h:"Seen"}&:nth-child(n+6 of &){display:none!important}}
