@@ -57,20 +57,33 @@ a blue dot with a heavier line marks finished work that has not been opened. Ope
 
 The title's label, the app's own state and who started the thread decide the section. Nothing is
 sorted by hand, and a section appears only while it has rows. Work a person started always sits
-above what the factory did on its own:
+above what the factory did on its own, and it is filed under what it is about, not under a status:
 
 - **Only you can do**: a thread stopped on an approval, question or request, and `NEEDS <NAME>:
   <exact action>` titles: pay, sign, enter a code, approve outgoing text. This is the only section
   that counts as waiting on a person.
-- **Ready for you**: threads a person started that have finished and not been opened.
-- **Still going**: threads a person started that are running now.
-- **Where you left off**: conversations a person started that are sitting idle, in compact rows.
+- **One section per subject** for work a person started: `Healthspan Wealth`, `PowerAdvice`,
+  `NCEE`, `The blog and site` and so on, ending with `Everything else you started`. The subjects
+  and the words that match them are the `SUBJECTS` list in `scripts/build-theme.py`; a subject
+  shows only while it has a thread. Each row says where it stands in a word beside the time:
+  `Still going`, `Ready` (finished and not opened yet) or `Being fixed`.
 - **The factory finished**: unopened `UPDATE: <result>` threads an agent started. A `NEEDS` title
   that only asks someone to look (`Review`, `Brief`, `Read`, `Look at`, `Watch`, `See`) lands here
-  too: something to look at is news, never a task. A backlog stays compact after the newest six.
-- **The factory is working on**: in-flight threads an agent started, in compact one-line rows.
-- **Seen**: updates that have been opened, compact and muted. The factory settles these itself.
+  too: something to look at is news, never a task. Only the newest five show.
+- **The factory is working on**: in-flight threads an agent started, in compact one-line rows. The
+  newest eight show.
+- **Seen**: the last five updates that were opened, compact and muted.
 - **Later** and **Settled**: the app's own shelves.
+
+Those fixed sections are only the fallback. Where the minion-keith desk runs, a model edits the
+sidebar every few minutes and only when the open threads changed: it writes the section headings
+itself, about what is in them right now ("Your Healthspan pitch is ready to read"), picks the
+order, says a word beside a row when that helps, and leaves out what nobody will open. Each
+computer lays that arrangement over this theme (`minion_keith.t3_desk_editor`), so headings and
+grouping change with the work. A row the editor did not place keeps its fixed section below.
+
+A row nobody opens is not a to-do list. Past those limits rows leave the sidebar (search still
+finds them), and the factory settles opened and stale updates itself.
 
 `AUTOMATION: <plain name>` threads are hidden unless a run failed. The labels stay in titles because
 the phone app shows no theme; on the desktop the label is moved out of view, since the section

@@ -64,9 +64,48 @@ def clients() -> str:
     return "".join(rules)
 
 
+# Sections for a person's own work, named after the work. A thread sits under the first
+# subject its title or project matches; the last one takes whatever is left.
+SUBJECTS = (
+    ("Healthspan Wealth", ("Healthspan", "longevity-strategist")),
+    ("PowerAdvice", ("PowerAdvice", "power-advice")),
+    ("NCEE", ("NCEE",)),
+    ("Camp Southern Ground", ("Warrior Week", "Camp Southern Ground")),
+    ("Trabian", ("Trabian",)),
+    ("The blog and site", ("blog", "bfd-front-door", "bfd-cms")),
+    ("Everything else you started", ()),
+)
+DONE = '[aria-label*=", Done"]'
+
+
+def subjects() -> str:
+    """One section per subject. A row is in play unless only the person can act on it
+    (that has its own section) or it is an update they already opened. The shared test
+    is written once and the subjects nest inside it, which keeps the theme small."""
+    mine = f":not({FRAGMENTS['ONLY']}):not(:is({FRAGMENTS['NEWS']}):not({FRAGMENTS['LIVE']},{DONE}))"
+    rules, earlier = [], []
+    for index, (title, names) in enumerate(SUBJECTS):
+        match = ",".join(f'[aria-label*="{name}" i]' for name in names)
+        row = "[data-sidebar-row]" + (f":is({match})" if match else "")
+        if earlier:
+            row += f":not({','.join(earlier)})"
+        rules.append(
+            f'&:has({row}){{order:{index - 19};&:nth-child(1 of &){{--bfd-h:"{title}";--bfd-hcol:var(--bfd-ink)}}}}'
+        )
+        if match:
+            earlier.append(match)
+    return (
+        f"&:not({FRAGMENTS['FACTORY']}):has([data-sidebar-row]{mine}){{--bfd-plain:none;"
+        f'& [data-sidebar-row]{DONE}{{--bfd-say:"Ready";--bfd-saycol:var(--bfd-blue)}}'
+        f'& [data-sidebar-row]:is({RUN}){{--bfd-say:"Still going";--bfd-saycol:var(--bfd-mint)}}'
+        '& [data-sidebar-row]:is([aria-label*=", Failed"],[aria-label*=", Limited"]){--bfd-say:"Being fixed";--bfd-saycol:var(--bfd-stuck)}'
+        + "".join(rules) + "}"
+    )
+
+
 def pack(source: str) -> str:
     """Drop comments and layout whitespace. Quoted strings and url() bodies are kept whole."""
-    source = source.replace("/*FACES*/", faces()).replace("/*CLIENTS*/", clients())
+    source = source.replace("/*FACES*/", faces()).replace("/*CLIENTS*/", clients()).replace("/*SUBJECTS*/", subjects())
     for name, text in FRAGMENTS.items():
         source = source.replace(f"/*{name}*/", text)
     parts = re.split(r'("(?:[^"\\]|\\.)*")', source)

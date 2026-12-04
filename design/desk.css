@@ -84,6 +84,8 @@ li[data-thread-item]:is([data-thread-item*=":mcp:launch:"],[data-thread-item*=":
 [data-testid=sidebar-row-card] button[aria-label="Settle thread"]{font-size:0!important;gap:0!important;padding-inline:4px!important;color:var(--bfd-ink)!important}
 button[aria-label="Settle thread"]:hover{background:color-mix(in srgb,var(--bfd-ink) 8%,transparent)}
 button[aria-label="Settle thread"]:focus-visible{outline:2px solid var(--bfd-ink);outline-offset:2px}
+/* On a person's own work the right edge also says where it stands. */
+[data-testid=sidebar-row-card]>div>.flex.h-5>[class~="group/sidebar-status-slot"]::before{content:var(--bfd-say,none);margin-right:5px;font-size:11px;font-weight:650;color:var(--bfd-saycol,inherit);white-space:nowrap}
 /* Finished and not opened yet: a dot and a heavier line. Opening it clears both. */
 [data-sidebar-row][aria-label*=", Done"]{--bfd-weight:650}
 [data-sidebar-row][aria-label*=", Done"] [class~="group/sidebar-status-slot"]>span:first-child::before{content:"";display:block;margin-left:6px;width:8px;height:8px;border-radius:50%;background:var(--bfd-blue)}
@@ -109,19 +111,19 @@ display:flex;flex-wrap:wrap;content-visibility:visible!important;
 &>*{flex:0 0 100%;min-width:0}
 &::before{content:var(--bfd-h,none);flex:0 0 100%;order:-1;box-sizing:border-box;padding:18px 0 6px 12px;font:650 12px/16px "Montserrat",sans-serif;color:var(--bfd-hcol,var(--bfd-dim))}
 /* Only a person can do these: reply, approve a send, pay, sign, enter a code. */
-&:has([data-sidebar-row]:is(/*ONLY*/)){order:-9;counter-increment:bfdneeds;--bfd-weight:650;&:nth-child(1 of &){--bfd-h:"Only you can do";--bfd-hcol:var(--bfd-gold)}}
-/* Work a person started comes next, in the order they would ask about it: finished and
-   not opened yet, still running, then conversations sitting where they left them. */
-&:not(/*FACTORY*/):has([data-sidebar-row][aria-label*=", Done"]:not(/*ONLY*/)){order:-8;--bfd-plain:none;&:nth-child(1 of &){--bfd-h:"Ready for you";--bfd-hcol:var(--bfd-blue)}}
-&:not(/*FACTORY*/):has([data-sidebar-row]:is(/*RUN*/):not(/*ONLY*/)){order:-7;--bfd-plain:none;&:nth-child(1 of &){--bfd-h:"Still going";--bfd-hcol:var(--bfd-mint)}}
-&:not(/*FACTORY*/):has([data-sidebar-row]:not(/*LIVE*/,/*NEWS*/,/*ONLY*/,[aria-label*=", Done"])){order:-6;--bfd-plain:none;--bfd-t:20px;--bfd-lines:1;&:nth-child(1 of &){--bfd-h:"Where you left off"}}
-/* What the factory did on its own. Something to look at is news, never a task. The
-   newest six read at full size; a backlog behind them stays compact. */
-&:is(/*FACTORY*/):has([data-sidebar-row]:is(/*NEWS*/)[aria-label*=", Done"]:not(/*ONLY*/)){order:-4;--bfd-plain:none;&:nth-child(1 of &){--bfd-h:"The factory finished"}&:nth-child(n+7 of &){--bfd-t:20px;--bfd-lines:1}}
-&:is(/*FACTORY*/):has([data-sidebar-row]:not(/*SORTED*/)),&:is(/*FACTORY*/):has([data-sidebar-row]:is(/*NEWS*/):is(/*RUN*/):not(/*ONLY*/)){order:-3;--bfd-t:20px;--bfd-lines:1;--bfd-plain:none;&:nth-child(1 of &){--bfd-h:"The factory is working on"}}
+&:has([data-sidebar-row]:is(/*ONLY*/)){order:-25;counter-increment:bfdneeds;--bfd-weight:650;&:nth-child(1 of &){--bfd-h:"Only you can do";--bfd-hcol:var(--bfd-gold)}}
+/* Work a person started comes next, under the name of the work itself: one section per
+   client or subject they have threads in, so the headings change with what they are doing.
+   Each row says where it stands. */
+/*SUBJECTS*/
+/* What the factory did on its own. Something to look at is news, never a task. Only the
+   newest five show: news nobody opened is not going to be opened, so the rest waits out
+   of sight for the factory to settle. */
+&:is(/*FACTORY*/):has([data-sidebar-row]:is(/*NEWS*/)[aria-label*=", Done"]:not(/*ONLY*/)){order:-4;--bfd-plain:none;--bfd-t:20px;--bfd-lines:1;&:nth-child(1 of &){--bfd-h:"The factory finished"}&:nth-child(n+6 of &){display:none!important}}
+&:is(/*FACTORY*/):has([data-sidebar-row]:not(/*SORTED*/)),&:is(/*FACTORY*/):has([data-sidebar-row]:is(/*NEWS*/):is(/*RUN*/):not(/*ONLY*/)){order:-3;--bfd-t:20px;--bfd-lines:1;--bfd-plain:none;&:nth-child(1 of &){--bfd-h:"The factory is working on"}&:nth-child(n+9 of &){display:none!important}}
 /* Finished and opened. Compact, and still above the app's Later and Settled shelves;
    the factory clears these itself. */
-&:has([data-sidebar-row]:is(/*NEWS*/):not(/*LIVE*/,[aria-label*=", Done"])){order:-1;--bfd-t:20px;--bfd-lines:1;--bfd-tcol:var(--bfd-muted);&:nth-child(1 of &){--bfd-h:"Seen"}}
+&:has([data-sidebar-row]:is(/*NEWS*/):not(/*LIVE*/,[aria-label*=", Done"])){order:-1;--bfd-t:20px;--bfd-lines:1;--bfd-tcol:var(--bfd-muted);&:nth-child(1 of &){--bfd-h:"Seen"}&:nth-child(n+6 of &){display:none!important}}
 }
 
 /* The header with no news to read: say whether anything is waiting on the person. */

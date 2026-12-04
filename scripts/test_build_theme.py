@@ -35,6 +35,19 @@ class PackTests(unittest.TestCase):
             self.assertIn(f'[aria-label*="{names[0]}" i]', clients)
 
 
+class SubjectTests(unittest.TestCase):
+    def test_a_thread_sits_under_the_first_subject_it_matches(self):
+        rules = build.subjects()
+        for title, _ in build.SUBJECTS:
+            self.assertIn(f'--bfd-h:"{title}"', rules)
+        first, second = rules.split('--bfd-h:"Healthspan Wealth"')
+        self.assertNotIn(':not([aria-label*="Healthspan" i]', first)
+        self.assertIn(':not([aria-label*="Healthspan" i],[aria-label*="longevity-strategist" i])', second)
+        self.assertIn('--bfd-say:"Still going"', rules)
+        # The shared test for a person's own row is written once, not once per subject.
+        self.assertEqual(build.pack('ul{/*SUBJECTS*/}').count('--bfd-say:"Ready"'), 1)
+
+
 class BuildTests(unittest.TestCase):
     def build(self, newsroom):
         with tempfile.TemporaryDirectory() as directory:
