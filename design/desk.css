@@ -139,3 +139,11 @@ display:flex;flex-wrap:wrap;content-visibility:visible!important;
 [data-slot=tooltip-popup]:has([data-slot=tooltip-viewport]>div>div.grid){max-width:min(380px,calc(100vw - 32px))!important;border:1px solid var(--bfd-line)!important;border-radius:12px!important;background:var(--bfd-paper)!important;color:var(--bfd-ink)!important;box-shadow:0 12px 32px rgba(0,0,0,.18);backdrop-filter:none!important}
 [data-slot=tooltip-popup]:has([data-slot=tooltip-viewport]>div>div.grid) .truncate{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere;line-height:1.5!important}
 body:has([data-sidebar-row] button[aria-label="Settle thread"]:is(:hover,:focus-visible)) [data-slot=tooltip-popup]:has([data-slot=tooltip-viewport]>div>div.grid){visibility:hidden}
+
+/* The saved name stays searchable. A verified sentence can wrap under
+   the title without displacing the native edit or settle controls. */
+[data-testid=sidebar-row-card]:not(:has(input)):has(.mt-1.flex .truncate)::after{
+  content:var(--bfd-brief,none);display:-webkit-box;-webkit-box-orient:vertical;
+  -webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere;white-space:normal;
+  padding:0 8px 0 calc(var(--bfd-t,30px) + 20px);margin:-4px 0 7px;font:450 12px/16px system-ui,sans-serif;color:var(--bfd-muted)
+}
